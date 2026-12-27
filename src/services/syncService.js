@@ -64,9 +64,9 @@ export function createSyncService({ db, settings, api, now = () => Date.now() })
   return {
     enqueue(list) { chain = chain.then(() => doEnqueue(list)).catch((e) => console.warn(e)); return chain; },
     flush() { running ??= doFlush().finally(() => { running = null; }); return running; },
-    /** پس از اصلاح تنظیمات سرور، موارد ناموفق دوباره در صف می‌روند. */
+    /** پس از اصلاح تنظیمات سرور، موارد ناموفق و یادآوری‌های آینده دوباره فرستاده می‌شوند (سرور ارسال‌شده‌ها را تکرار نمی‌کند). */
     async retryFailed() {
-      const failed = (await db.getAll('outbox')).filter((o) => o.state === 'failed');
+      const failed = (await db.getAll('outbox')).filter((o) => o.state === 'failed' || (o.op === 'upsert' && Date.parse(o.payload.fireAt) > now()));
       await db.batch(failed.map((o) => ({ store: 'outbox', put: { ...o, state: 'pending', attempts: 0, nextAt: 0 } })));
     },
     status: (id) => db.get('outbox', id),

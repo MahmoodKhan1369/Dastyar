@@ -1,6 +1,7 @@
 # فعال‌سازی پیامک
 
-مسیر: برنامه ← سرور شخصی شما (Cloudflare) ← SMS.ir ← موبایل شما.
+مسیر: برنامه ← سرور شخصی شما (Cloudflare) ← پنل پیامک ← موبایل شما.
+پنل پیش‌فرض SMS.ir است. برای رفتن به پنل دیگر، بخش «تعویض پنل پیامک» را ببینید. راه‌اندازی ایمیل: `EMAIL.md`.
 پیامک فقط به شمارهٔ خود شما (`SMS_MOBILE`) فرستاده می‌شود، نه به مشتری.
 
 ## ۱) SMS.ir
@@ -39,6 +40,55 @@
 ## ۳) برنامه
 تنظیمات ← «سرور پیامک»: نشانی Worker (`https://estate-sms.….workers.dev`) و همان `API_TOKEN` ← ذخیره ← «ارسال پیامک آزمایشی».
 سپس در فرم هر کار تیک **پیامک** را بزنید و یادآوری را «بدون یادآوری» نگذارید.
+
+## تعویض پنل پیامک
+برنامهٔ روی گوشی و داده‌ها هیچ تغییری لازم ندارند؛ فقط متغیرهای Worker عوض می‌شوند.
+
+### راه اول: فقط تنظیمات (پنل با API ساده)
+از راهنمای API پنل جدید، نشانی و پارامترها را بردارید و این‌ها را بسازید:
+
+| نام | نوع | توضیح |
+|---|---|---|
+| `SMS_PROVIDER` | Text | `http` |
+| `SMS_HTTP_URL` | Secret | نشانی ارسال (کلید API معمولاً در آن است) |
+| `SMS_HTTP_HEADERS` | Secret | اختیاری، مثل `{"Authorization":"Bearer KEY"}` |
+| `SMS_HTTP_BODY` | Text | بدنهٔ JSON. اگر نگذارید درخواست GET است |
+| `SMS_HTTP_FORMAT` | Text | `json` (پیش‌فرض) یا `form` |
+| `SMS_HTTP_SUCCESS` | Text | اختیاری: نشانهٔ موفقیت در پاسخ، مثل `return.status=200` |
+| `SMS_MOBILE` | Text | شمارهٔ خودتان |
+
+جای‌گذارها: `{{mobile}}`، `{{title}}`، `{{time}}`، `{{text}}` (متن کامل یادآوری).
+
+نمونه با بدنهٔ JSON (نام فیلدها را طبق راهنمای پنل خودتان عوض کنید):
+
+```
+SMS_HTTP_URL  = https://api.example-panel.ir/send
+SMS_HTTP_BODY = {"receptor":"{{mobile}}","message":"{{text}}"}
+```
+
+نمونه با GET:
+
+```
+SMS_HTTP_URL = https://api.example-panel.ir/KEY/send?receptor={{mobile}}&message={{text}}
+```
+
+بیشتر پنل‌ها ارسال متن آزاد را فقط از خط خدماتی یا با قالب تأییدشده می‌پذیرند؛ پیش از خرید بپرسید.
+پس از تنظیم، «ارسال پیامک آزمایشی» را بزنید. `SMS_HTTP_SUCCESS` مهم است اگر پنل در خطا هم HTTP 200 برمی‌گرداند.
+
+### راه دوم: کد اختصاصی (اگر API پنل خاص است)
+در `server/worker.js` یک مورد به `SMS_PROVIDERS` اضافه کنید و `SMS_PROVIDER` را برابر نام آن بگذارید:
+
+```js
+mypanel: {
+  required: ['MYPANEL_KEY', 'SMS_MOBILE'],
+  async send(env, m) {
+    const { res, body } = await request('MyPanel', 'https://…', { method: 'POST', /* … m.title, m.time, m.text */ });
+    if (!res.ok) throw sendError(`MyPanel: HTTP ${res.status}`, res.status);
+  },
+},
+```
+
+برای برگشت به SMS.ir، متغیر `SMS_PROVIDER` را پاک کنید.
 
 ## رفع اشکال
 | پیام | علت |

@@ -62,6 +62,7 @@ export async function activityDetailScreen(ctx, { id }) {
         row('مبلغ', formatMoney(a.amount)),
         row('تکرار', series && `${RECURRENCES[series.rule]}${series.until !== null ? `، نوبت ${toFa(a.occurrence + 1)} از ${toFa(series.until + 1)}` : ''}${series.stopped ? ' (متوقف‌شده)' : ''}`),
         row('وضعیت پیامک/ایمیل', SERVER_CHANNELS.some((c) => a.channels[c]) && out && out.op === 'upsert' && SYNC_STATES[out.state]),
+        row('علت خطای ارسال', out?.state === 'failed' && out.error),
         row('توضیحات', a.notes))),
     h('div', { class: 'stack' },
       isOpen(a) && h('div', { class: 'btn-row' },

@@ -82,6 +82,7 @@ export function makeProperty(input) {
   const p = {
     id: input.id || newId(),
     code: toEn(str(input.code, 40)),
+    title: str(input.title, 120),
     type, dealType,
     usage: usages.includes(input.usage) ? input.usage : usages[0],
     province: str(input.province, 60),
@@ -102,10 +103,18 @@ export function makeProperty(input) {
   }
   const allowed = amenitiesFor(type, dealType);
   p.amenities = Array.isArray(input.amenities) ? allowed.filter((a) => input.amenities.includes(a)) : [];
-  const errors = {};
-  if (!p.code && !p.address && !p.district) errors.code = 'کد فایل، منطقه یا آدرس را وارد کنید.';
-  check(errors);
   return p;
 }
+// کد داخل «جداکنندهٔ جهت» قرار می‌گیرد تا در متن فارسی وارونه (۰۴-۲۶) دیده نشود.
+export const codeLabel = (code) => (code ? `کد \u2066${toFa(code)}\u2069` : '');
+export const propertyKind = (p) => `${DEAL_TYPES[p.dealType] ?? ''} ${C.PROPERTY_TYPES[p.type]}`.trim();
 export const propertyTitle = (p) =>
-  [p.code && `کد ${toFa(p.code)}`, `${DEAL_TYPES[p.dealType] ?? ''} ${C.PROPERTY_TYPES[p.type]}`.trim(), p.district || p.city].filter(Boolean).join(' · ');
+  [codeLabel(p.code), p.title || propertyKind(p), p.district || p.city].filter(Boolean).join(' · ');
+
+export const FILE_CODE = Object.freeze({ prefix: '26-', first: 4 });
+/** کد بعدی: یکی بیشتر از بزرگ‌ترین کدی که تا امروز استفاده شده. */
+export function nextFileCode(codes) {
+  const used = codes.map((c) => new RegExp(`^${FILE_CODE.prefix}(\\d+)$`).exec(c ?? '')?.[1]).filter(Boolean).map(Number);
+  const n = Math.max(FILE_CODE.first - 1, ...used) + 1;
+  return FILE_CODE.prefix + String(n).padStart(2, '0');
+}

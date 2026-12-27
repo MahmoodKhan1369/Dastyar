@@ -93,6 +93,13 @@ export async function settingsScreen(ctx) {
     await lock.clear(); ctx.refresh();
   }
 
+  async function sendTest(run, done) {
+    const base = (await settings.get()).apiBaseUrl;
+    if (!base || !api.hasToken()) return fail(new Error('ابتدا نشانی سرور و توکن را ذخیره کنید.'));
+    try { await run(base); toast(done); }
+    catch (e) { fail(/[\u0600-\u06FF]/.test(e.message) ? e : new Error('اتصال به سرور برقرار نشد. نشانی، ALLOWED_ORIGIN و اینترنت را بررسی کنید.')); }
+  }
+
   const el = h('div', null,
     section('مشخصات', profile),
     section('یادآوری و اعلان', reminderBtn,
@@ -102,7 +109,8 @@ export async function settingsScreen(ctx) {
       h('p', { class: 'hint' }, prefs.lastBackupAt ? `آخرین پشتیبان: ${formatShort(prefs.lastBackupAt)} ساعت ${formatTime(prefs.lastBackupAt)}` : 'هنوز پشتیبان نگرفته‌اید. داده‌ها فقط روی همین دستگاه است.'),
       h('p', { class: 'hint' }, `مبالغ به ${config.currency.label} نگهداری می‌شوند.`)),
     section('سرور پیامک و ایمیل (اختیاری)',
-      h('p', { class: 'hint' }, 'پس از راه‌اندازی سرور (راهنما: docs/SMS.md)، نشانی و توکن شخصی را وارد کنید. کلید سرویس پیامک را اینجا وارد نکنید.'),
+      h('p', { class: 'hint' }, 'پس از راه‌اندازی سرور (راهنما: docs/SMS.md و docs/EMAIL.md)، نشانی و توکن شخصی را وارد کنید. کلید سرویس پیامک یا ایمیل را اینجا وارد نکنید.'),
+      h('p', { class: 'hint' }, 'شماره و ایمیل گیرنده برای امنیت روی خود سرور تنظیم می‌شود (SMS_MOBILE و EMAIL_TO).'),
       field('نشانی سرور', url), field('توکن دسترسی', token),
       btn('ذخیرهٔ تنظیمات سرور', async () => {
         const value = url.value.trim();
@@ -114,12 +122,8 @@ export async function settingsScreen(ctx) {
         await sync.retryFailed();
         sync.flush().catch(() => {});
       }),
-      btn('ارسال پیامک آزمایشی', async () => {
-        const base = (await settings.get()).apiBaseUrl;
-        if (!base || !api.hasToken()) return fail(new Error('ابتدا نشانی سرور و توکن را ذخیره کنید.'));
-        try { await api.testSms(base); toast('سرویس پیامک درخواست را پذیرفت.'); }
-        catch (e) { fail(/[\u0600-\u06FF]/.test(e.message) ? e : new Error('اتصال به سرور برقرار نشد. نشانی، ALLOWED_ORIGIN و اینترنت را بررسی کنید.')); }
-      }),
+      btn('ارسال پیامک آزمایشی', () => sendTest(api.testSms, 'سرویس پیامک درخواست را پذیرفت.')),
+      btn('ارسال ایمیل آزمایشی', () => sendTest(api.testEmail, 'ایمیل ارسال شد؛ صندوق ورودی و اسپم را ببینید.')),
       h('p', { class: 'hint' }, `موارد در انتظار ارسال: ${toFa(pending)}`)),
     section('امنیت', prefs.lock ? btn('برداشتن قفل برنامه', removeLock) : btn('فعال‌سازی قفل برنامه', setLock)),
     section('نصب و به‌روزرسانی',

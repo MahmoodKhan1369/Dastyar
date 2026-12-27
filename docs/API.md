@@ -1,8 +1,10 @@
 # قرارداد سرور یادآوری
 
-پیاده‌سازی پیامک در `server/worker.js` است (راهنما: `SMS.md`). ایمیل و خواندن وضعیت تحویل پیاده نشده‌اند. متن زیر قرارداد و طرح توسعهٔ بعدی است.
+پیامک و ایمیل در `server/worker.js` پیاده شده‌اند (راهنما: `SMS.md` و `EMAIL.md`). خواندن وضعیت تحویل پیاده نشده است.
 
-طرف کلاینت آماده است (`adapters/apiAdapter.js` و `services/syncService.js`)؛ سرور باید ساخته شود.
+ارسال‌کننده‌ها در `SMS_PROVIDERS` و `EMAIL_PROVIDERS` تعریف شده‌اند و با متغیر `SMS_PROVIDER` / `EMAIL_PROVIDER` انتخاب می‌شوند؛ قرارداد زیر با تعویض آن‌ها تغییر نمی‌کند.
+
+آزمایش: `POST /v1/test` (پیامک) و `POST /v1/test-email`. گیرنده را سرور تعیین می‌کند (`SMS_MOBILE` و `EMAIL_TO`) و `recipient` نادیده گرفته می‌شود. کانال تنظیم‌نشده پاسخ `422` می‌دهد.
 
 همهٔ درخواست‌ها: `https`، هدر `Authorization: Bearer <token کاربر>`، هدر `Idempotency-Key` (URL-encoded).
 

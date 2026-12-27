@@ -21,6 +21,7 @@ export function createApiAdapter({ fetchFn = (...a) => fetch(...a), storage = gl
     setToken(v) { try { v ? storage.setItem(TOKEN_KEY, v) : storage.removeItem(TOKEN_KEY); } catch { /* حالت خصوصی */ } },
     putReminder: (base, id, body, key) => call(base, 'PUT', `/v1/reminders/${encodeURIComponent(id)}`, key, body),
     testSms: (base) => call(base, 'POST', '/v1/test', `test:${Date.now()}`),
+    testEmail: (base) => call(base, 'POST', '/v1/test-email', `test-email:${Date.now()}`),
     cancelReminder: (base, id, key) => call(base, 'DELETE', `/v1/reminders/${encodeURIComponent(id)}`, key),
   };
 }

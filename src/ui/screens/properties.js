@@ -3,7 +3,7 @@ import { field, select, showErrors, moneyInput, options, segmented } from '../co
 import { confirmDialog, toast } from '../components/overlay.js';
 import { fail } from '../actions.js';
 import { PROPERTY_TYPES, PROPERTY_USAGES, PROPERTY_STATUSES, PROVINCES } from '../../domain/constants.js';
-import { propertyTitle, makeProperty } from '../../domain/models.js';
+import { propertyTitle, propertyKind, codeLabel, makeProperty } from '../../domain/models.js';
 import { DEAL_TYPES, FIELDS, PROPERTY_SCHEMA, fieldsFor, amenitiesFor, ownerLabel, ownerContactTypes } from '../../domain/propertySchema.js';
 import { contactSelect } from '../components/pickers.js';
 import { formatMoney, formatNumber, normalizeSearch, toFa } from '../../lib/format.js';
@@ -16,10 +16,11 @@ export async function propertiesScreen(ctx) {
   const results = h('div');
   const draw = () => {
     const q = normalizeSearch(state.q);
-    const found = list.filter((p) => (!state.status || p.status === state.status) && (!state.deal || p.dealType === state.deal) && (!state.type || p.type === state.type) && normalizeSearch(`${propertyTitle(p)} ${p.city} ${p.address} ${p.notes}`).includes(q));
+    const found = list.filter((p) => (!state.status || p.status === state.status) && (!state.deal || p.dealType === state.deal) && (!state.type || p.type === state.type) && normalizeSearch(`${p.code} ${p.title} ${propertyTitle(p)} ${p.city} ${p.address} ${p.notes}`).includes(q));
     results.replaceChildren(h('p', { class: 'hint' }, `${toFa(found.length)} فایل`), ...found.map((p) => h('div', { class: 'card' },
       h('a', { href: `#/property/${p.id}`, class: 'card-link' },
-        h('div', { class: 'card-top' }, h('h3', null, propertyTitle(p)), h('span', { class: 'badge' }, PROPERTY_STATUSES[p.status])),
+        h('div', { class: 'card-top' }, h('h3', null, p.title || propertyKind(p)), h('span', { class: 'badge' }, PROPERTY_STATUSES[p.status])),
+        h('p', { class: 'meta' }, [codeLabel(p.code), propertyKind(p), p.district].filter(Boolean).join(' · ')),
         h('p', { class: 'meta' }, [p.area && `${formatNumber(p.area)} متر بنا`, p.landArea && `${formatNumber(p.landArea)} متر زمین`, p.rooms && `${formatNumber(p.rooms)} خواب`, p.city, p.address].filter(Boolean).join(' · ')),
         MONEY.map(([k, label]) => p[k] !== null && p[k] !== undefined && h('p', { class: 'money-line' }, `${label}: ${formatMoney(p[k])}`))))),
     ...(found.length ? [] : [h('div', { class: 'empty' }, h('p', null, list.length ? 'فایلی با این مشخصات نیست.' : 'هنوز فایلی ثبت نشده است.'))]));
@@ -27,7 +28,7 @@ export async function propertiesScreen(ctx) {
   const el = h('div', null,
     h('a', { class: 'btn primary block', href: '#/property/new' }, icon('plus'), 'افزودن فایل ملک'),
     h('div', { class: 'toolbar' },
-      h('input', { type: 'search', placeholder: 'کد، منطقه، آدرس…', 'aria-label': 'جستجو', value: state.q, oninput: (e) => { state.q = e.target.value; draw(); } }),
+      h('input', { type: 'search', placeholder: 'کد، عنوان، منطقه، آدرس…', 'aria-label': 'جستجو', value: state.q, oninput: (e) => { state.q = e.target.value; draw(); } }),
       select(PROPERTY_STATUSES, state.status, { 'aria-label': 'وضعیت فایل', onchange: (e) => { state.status = e.target.value; draw(); } }, 'همه')),
     h('div', { class: 'two quick' },
       select(DEAL_TYPES, state.deal, { 'aria-label': 'نوع معامله', onchange: (e) => { state.deal = e.target.value; draw(); } }, 'فروش و اجاره'),
@@ -44,6 +45,7 @@ export async function propertyFormScreen(ctx, { id }) {
   // مقادیر همهٔ فیلدها نگه داشته می‌شوند تا با عوض‌کردن نوع، چیزی از دست نرود
   const values = existing ? makeProperty(existing) : { type: 'apartment', dealType: 'sale', status: 'active', amenities: [] };
   const amenities = new Set(values.amenities);
+  const code = existing?.code || (await ctx.services.properties.nextCode());
   const set = (k) => (e) => (values[k] = e.target.value);
   const text = (name, attrs) => h('input', { type: 'text', name, value: values[name] ?? '', autocomplete: 'off', oninput: set(name), ...attrs });
 
@@ -82,18 +84,25 @@ export async function propertyFormScreen(ctx, { id }) {
         h('input', { type: 'checkbox', value: a, checked: amenities.has(a), onchange: (e) => (e.target.checked ? amenities.add(a) : amenities.delete(a)) }), h('span', null, a)))));
   }
 
+  let saving = false;
   const form = h('form', { novalidate: true, onsubmit: async (e) => {
     e.preventDefault();
+    if (saving) return;
+    saving = true;
     try {
       await ctx.services.properties.save({ ...values, id: existing?.id, ownerId: owner.value || null, amenities: [...amenities] });
-      toast('فایل ذخیره شد.');
+      toast(existing ? 'فایل ذخیره شد.' : 'فایل ثبت شد.');
       ctx.go('#/properties', { replace: true });
-    } catch (err) { if (!(err.errors && showErrors(form, err.errors))) fail(err); }
+    } catch (err) {
+      saving = false;
+      if (!(err.errors && showErrors(form, err.errors))) fail(err);
+    }
   } },
     field('نوع معامله', segmented(DEAL_TYPES, values.dealType, (v) => { values.dealType = v; draw(); }, 'نوع معامله'), { name: 'dealType' }),
     field('نوع ملک', select(PROPERTY_TYPES, values.type, { name: 'type', onchange: (e) => { values.type = e.target.value; draw(); } })),
     usageBox,
-    field('کد فایل', text('code'), { name: 'code' }),
+    field('کد فایل (خودکار)', h('input', { type: 'text', name: 'code', dir: 'ltr', readonly: true, value: toFa(code) }), { name: 'code' }),
+    field('عنوان فایل', text('title', { maxlength: '120', placeholder: 'مثلاً آپارتمان دو خوابه نوساز پردیسان' }), { name: 'title' }),
     dynamic,
     h('h2', null, 'موقعیت و مالک'),
     field('استان', select(options(PROVINCES), values.province, { name: 'province', onchange: set('province') }, 'انتخاب استان')),

@@ -68,7 +68,7 @@ await step('افزودن مخاطب با اعتبارسنجی موبایل', asy
 });
 await step('افزودن ملک و قالب‌بندی مبلغ هنگام تایپ', async () => {
   await go(page, '#/property/new');
-  await page.fill('[name=code]', '101'); await page.fill('[name=district]', 'پردیسان'); await page.fill('[name=area]', '120');
+  assert.equal(await page.inputValue('[name=code]'), '۲۶-۰۴'); await page.fill('[name=title]', 'آپارتمان نوساز پردیسان'); await page.fill('[name=district]', 'پردیسان'); await page.fill('[name=area]', '120');
   await page.locator('[name=price]').pressSequentially('1250000000');
   assert.equal(await page.inputValue('[name=price]'), '۱٬۲۵۰٬۰۰۰٬۰۰۰');
   // ویرایش وسط عدد: مکان‌نما نباید به آخر بپرد
@@ -122,7 +122,7 @@ await step('ثبت کار با مخاطب، ملک، تقویم جلالی، س�
   await go(page, '#/activities');
   await page.locator('.activity').first().waitFor();
   const card = await page.locator('.activity').first().innerText();
-  for (const s of ['بازدید', 'علی رضایی', 'کد ۱۰۱', 'فردا', '۱۶:۰۰']) assert.ok(card.includes(s), `${s} در کارت نیست`);
+  for (const s of ['بازدید', 'علی رضایی', '۲۶-۰۴', 'فردا', '۱۶:۰۰']) assert.ok(card.includes(s), `${s} در کارت نیست`);
 });
 await step('ویرایش', async () => {
   await page.locator('.activity .card-link').first().click();
@@ -196,13 +196,15 @@ await step('فیلدهای متناسب با نوع ملک', async () => {
   await page.selectOption('[name=type]', 'garden');
   assert.ok((await has('water')) && !(await has('rooms')) && !(await has('floor')));
   await page.screenshot({ path: `${SHOTS}/garden.png`, fullPage: true });
+  await go(page, '#/properties'); await page.screenshot({ path: `${SHOTS}/property-list.png` }); await go(page, '#/property/new');
+  await page.selectOption('[name=type]', 'garden');
   await page.selectOption('[name=type]', 'apartment');
   await page.locator('[aria-label="نوع معامله"] [data-value=rent]').click();
   assert.ok((await has('deposit')) && (await has('rent')) && !(await has('price')) && !(await has('deed')));
   for (const t of ['house', 'villa', 'land', 'farm', 'shop', 'office', 'industrial', 'other']) { await page.selectOption('[name=type]', t); assert.deepEqual(await overflow(page), [], t); }
   await page.selectOption('[name=type]', 'apartment');
-  await page.fill('[name=code]', '202'); await page.fill('[name=deposit]', '500000000'); await page.fill('[name=rooms]', '۲'); await page.getByLabel('آسانسور').check(); await save();
-  await page.locator('.card', { hasText: '۲۰۲' }).locator('a').click();
+  assert.equal(await page.inputValue('[name=code]'), '۲۶-۰۵'); await page.fill('[name=title]', 'واحد اجاره‌ای'); await page.fill('[name=deposit]', '500000000'); await page.fill('[name=rooms]', '۲'); await page.getByLabel('آسانسور').check(); await save();
+  await page.locator('.card', { hasText: 'واحد اجاره‌ای' }).locator('a').click();
   assert.equal(await page.inputValue('[name=rooms]'), '۲'); assert.ok(await page.getByLabel('آسانسور').isChecked());
 });
 await step('جستجو، نماها و فیلتر', async () => {

@@ -24,7 +24,7 @@ export async function createServices({ db, api = createApiAdapter(), now } = {})
   return {
     activities, settings, sync, api, notifier,
     contacts: createContactService({ contacts: repo('contacts') }),
-    properties: createPropertyService({ properties: repo('properties') }),
+    properties: createPropertyService({ properties: repo('properties'), db }),
     backup: createBackupService({ db, settings }),
     reminders: createReminderService({ activities, notifier, now }),
     lock: createLockService({ settings }),

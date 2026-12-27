@@ -7,6 +7,7 @@ import { groupForHome, filterActivities, summarize } from '../src/domain/reports
 import { ACTIVITY_TYPES, typeOf } from '../src/domain/constants.js';
 import { createServices } from '../src/services/index.js';
 import { openMemoryDb } from '../src/data/memory.js';
+import { nextFileCode } from '../src/domain/models.js';
 import { dueReminders } from '../src/services/reminderService.js';
 import { toICS } from '../src/adapters/ics.js';
 
@@ -126,9 +127,21 @@ test('مخاطب تکراری و کد فایل', async () => {
   const { s } = await setup();
   await s.contacts.save({ firstName: 'علی', mobile: '09121234567' });
   await assert.rejects(s.contacts.save({ firstName: 'رضا', mobile: '۰۹۱۲۱۲۳۴۵۶۷' }), /قبلاً/);
-  const p = await s.properties.save({ code: '12', price: '۵٬۰۰۰٬۰۰۰' });
-  assert.equal(p.price, 5000000);
-  await assert.rejects(s.properties.save({ code: '12' }), /قبلاً/);
+});
+test('کدفایل خودکار و ترتیبی، عنوان الزامی', async () => {
+  const { s } = await setup();
+  await assert.rejects(s.properties.save({}), /عنوان/);
+  const a = await s.properties.save({ title: 'اول', code: '999', price: '۵٬۰۰۰٬۰۰۰' });
+  assert.equal(a.code, '26-04');
+  assert.equal(a.price, 5000000);
+  const [b, c] = await Promise.all([s.properties.save({ title: 'دوم' }), s.properties.save({ title: 'سوم' })]);
+  assert.deepEqual([b.code, c.code], ['26-05', '26-06']);
+  await s.properties.remove(c.id);
+  assert.equal((await s.properties.save({ title: 'چهارم' })).code, '26-07');
+  assert.equal((await s.properties.save({ ...a, title: 'ویرایش', code: '1' })).code, '26-04');
+  assert.equal(nextFileCode(['26-99', '101', '']), '26-100');
+  const backup = s.backup.parse(await s.backup.exportText());
+  assert.ok(backup.data.properties.some((p) => p.title === 'ویرایش'));
 });
 test('پشتیبان: خروجی، جایگزینی، ادغام، رد فایل خراب', async () => {
   const a = await setup();
@@ -209,11 +222,11 @@ test('تعداد تکرار: دقیق، کم و زیاد کردن، اعتبار
 });
 test('فیلدهای ملک بر اساس نوع و معامله؛ سازگاری با فایل قدیمی', async () => {
   const { s } = await setup();
-  const g = await s.properties.save({ code: 'g', type: 'garden', dealType: 'sale', usage: 'residential', rooms: '3', landArea: '۱۰۰۰', water: 'چاه', price: '10', rent: '5', amenities: ['چاه آب', 'آسانسور'] });
+  const g = await s.properties.save({ title: 'باغ', code: 'g', type: 'garden', dealType: 'sale', usage: 'residential', rooms: '3', landArea: '۱۰۰۰', water: 'چاه', price: '10', rent: '5', amenities: ['چاه آب', 'آسانسور'] });
   assert.equal(g.landArea, 1000);
   assert.ok(!('rooms' in g) && !('rent' in g));
   assert.deepEqual(g.amenities, ['چاه آب']);
-  const old = await s.properties.save({ code: 'o', type: 'apartment', deposit: 100, rent: 5 });
+  const old = await s.properties.save({ title: 'قدیمی', code: 'o', type: 'apartment', deposit: 100, rent: 5 });
   assert.equal(old.dealType, 'rent');
   assert.equal(old.deposit, 100);
   const a = await s.activities.create({ ...base, deal: 'buy' });
