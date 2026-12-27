@@ -1,0 +1,17 @@
+/* توکن‌های طراحی: همهٔ مقادیر بصری از اینجا */
+@font-face { font-family: Vazirmatn; src: url('../assets/fonts/vazirmatn.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+:root {
+  --c-primary: #14284b; --c-primary-hover: #1f3a69; --c-secondary: #5b7196; --c-secondary-soft: #e8edf6;
+  --c-bg: #f4f5f8; --c-surface: #ffffff; --c-text: #1e232b; --c-muted: #667085; --c-border: #e2e5ec;
+  --c-success: #2e7a57; --c-success-soft: #e6f3ec; --c-warning: #9a6512; --c-warning-soft: #fdf3e0;
+  --c-danger: #b0383c; --c-danger-soft: #fbeaea; --c-on-primary: #ffffff; --c-scrim: rgb(12 20 38 / .45);
+  --font: Vazirmatn, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  --fs-xs: .75rem; --fs-sm: .875rem; --fs-md: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.5rem; --fs-xxl: 2rem;
+  --sp-1: .25rem; --sp-2: .5rem; --sp-3: .75rem; --sp-4: 1rem; --sp-5: 1.5rem; --sp-6: 2rem;
+  --r-sm: .625rem; --r-md: .875rem; --r-lg: 1.25rem; --r-pill: 999px;
+  --shadow: 0 1px 2px rgb(20 40 75 / .05), 0 4px 16px rgb(20 40 75 / .05);
+  --shadow-lg: 0 12px 40px rgb(20 40 75 / .2);
+  --tap: 2.75rem; --tabbar: 4rem; --header: 3.75rem; --content: 40rem; --speed: .16s;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+}
