@@ -111,7 +111,7 @@ async function start() {
   setInterval(tick, 15000);
   setInterval(() => services.sync.flush().catch(() => {}), 60000);
   window.addEventListener('online', () => services.sync.flush().catch(() => {}));
-  services.sync.flush().catch(() => {});
+  services.refreshReminders().catch(() => {}); // کارهای ثبت‌شده پیش از ارتقا هم جزئیات می‌گیرند
 
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', async () => {

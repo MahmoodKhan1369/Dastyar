@@ -44,3 +44,6 @@ CREATE TABLE deliveries (user_id TEXT, activity_id TEXT, channel TEXT, fire_at T
 ```
 
 قید یکتای `deliveries` مانع ارسال دوباره می‌شود.
+
+## فیلد اختیاری `details` (نسخهٔ ۲٫۳)
+در `PUT` برای کانال ایمیل فرستاده می‌شود و متن ایمیل از آن ساخته می‌شود. ساختار: `src/domain/reminderDetails.js`. بیش از ۲۰٬۰۰۰ نویسه نادیده گرفته می‌شود.

@@ -1,7 +1,7 @@
 // تنها محل تنظیمات برنامه. هیچ کلید محرمانه‌ای اینجا قرار نگیرد.
 export const config = Object.freeze({
   appName: 'دستیار املاک محمود',
-  version: '2.2.0',
+  version: '2.3.0',
   timeZone: 'Asia/Tehran',
   dbName: 'mahmoud-estate',
   currency: { code: 'IRT', label: 'تومان' },

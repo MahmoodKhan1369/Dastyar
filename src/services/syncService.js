@@ -1,6 +1,7 @@
 // صف یادآوری‌های سروری (پیامک/ایمیل). تا وقتی سرور تنظیم نشده، موارد فقط «در انتظار» می‌مانند.
 import { SERVER_CHANNELS } from '../domain/constants.js';
 import { isOpen } from '../domain/reports.js';
+import { reminderDetails } from '../domain/reminderDetails.js';
 
 const MAX_ATTEMPTS = 8;
 
@@ -16,18 +17,27 @@ export function createSyncService({ db, settings, api, now = () => Date.now() })
     return { activityId: a.id, fireAt: new Date(fireAt).toISOString(), startAt: a.startAt, title: a.title, channels };
   }
 
-  async function doEnqueue(list) {
+  // جزئیات فقط برای ایمیل لازم است؛ برای پیامک اطلاعات شخصی به سرور نمی‌رود.
+  async function withDetails(a, payload) {
+    if (!payload?.channels.includes('email')) return payload;
+    const contact = a.contactId ? await db.get('contacts', a.contactId) : null;
+    const property = a.propertyId ? await db.get('properties', a.propertyId) : null;
+    return { ...payload, details: reminderDetails(a, contact, property) };
+  }
+
+  async function doEnqueue(list, refreshOnly) {
     const ops = [];
     for (const a of list) {
       const old = await db.get('outbox', a.id);
-      const payload = desired(a);
+      const payload = await withDetails(a, desired(a));
       if (!payload) {
+        if (refreshOnly) continue; // تازه‌سازی هرگز یادآوری‌ای را لغو نمی‌کند
         if (old && old.op !== 'cancel') ops.push({ store: 'outbox', put: { ...old, op: 'cancel', state: 'pending', attempts: 0, nextAt: 0 } });
         continue;
       }
       if (old && old.op === 'upsert' && JSON.stringify(old.payload) === JSON.stringify(payload)) continue;
       // کلید یکتایی: سرور درخواست تکراری با همین کلید را دوباره اجرا نمی‌کند.
-      const key = `${a.id}@${payload.fireAt}@${payload.channels.join('+')}@${a.updatedAt}`;
+      const key = `${a.id}@${payload.fireAt}@${payload.channels.join('+')}@${a.updatedAt}${old ? `@${now()}` : ''}`;
       ops.push({ store: 'outbox', put: { id: a.id, op: 'upsert', payload, key, state: 'pending', attempts: 0, nextAt: 0, error: null } });
     }
     await db.batch(ops);
@@ -62,7 +72,9 @@ export function createSyncService({ db, settings, api, now = () => Date.now() })
   }
 
   return {
-    enqueue(list) { chain = chain.then(() => doEnqueue(list)).catch((e) => console.warn(e)); return chain; },
+    enqueue(list) { chain = chain.then(() => doEnqueue(list, false)).catch((e) => console.warn(e)); return chain; },
+    /** جزئیات یادآوری‌های آینده را تازه می‌کند (پس از ویرایش مخاطب یا ملک، یا ارتقای برنامه). */
+    refresh(list) { chain = chain.then(() => doEnqueue(list, true)).catch((e) => console.warn(e)); return chain; },
     flush() { running ??= doFlush().finally(() => { running = null; }); return running; },
     /** پس از اصلاح تنظیمات سرور، موارد ناموفق و یادآوری‌های آینده دوباره فرستاده می‌شوند (سرور ارسال‌شده‌ها را تکرار نمی‌کند). */
     async retryFailed() {
